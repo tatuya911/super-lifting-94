@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SUPER LIFTING '94 | スーパーファミコン風サッカーリフティングゲーム</title>
+  <meta name="description" content="16-BITスタジアムで空中パフォーマンス！リフティングと華麗な空中技でスコアを稼ぐ、スーパーファミコン風サッカーリフティングゲーム。">
+  <meta name="theme-color" content="#16181f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect x='2' width='4' height='8' fill='%23202028'/%3E%3Crect y='2' width='8' height='4' fill='%23202028'/%3E%3Crect x='1' y='1' width='6' height='6' fill='%23202028'/%3E%3Crect x='2' y='1' width='4' height='6' fill='%23f8f8f8'/%3E%3Crect x='1' y='2' width='6' height='4' fill='%23f8f8f8'/%3E%3Crect x='3' y='3' width='2' height='2' fill='%23303040'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <h1 class="logo">SUPER LIFTING <span class="logo-year">'94</span></h1>
+      <p class="tagline">16-BIT サッカーリフティング・パフォーマンス</p>
+    </header>
+
+    <div class="layout">
+      <main class="console" aria-label="ゲーム機">
+        <div class="console-top">
+          <div class="console-brand">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="brand-name">SUPER LIFTING SYSTEM</span>
+          </div>
+          <div class="toolbar" role="group" aria-label="設定">
+            <button type="button" class="sw" id="toggle-sound" aria-pressed="true">SOUND <span class="state">ON</span></button>
+            <button type="button" class="sw" id="toggle-crt" aria-pressed="true">CRT <span class="state">ON</span></button>
+            <button type="button" class="sw" id="toggle-pad" aria-pressed="false">PAD <span class="state">OFF</span></button>
+          </div>
+        </div>
+
+        <div class="bezel">
+          <div class="bezel-label">
+            <span class="led" aria-hidden="true"></span>
+            <span>POWER</span>
+            <span class="bezel-stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="screen">
+            <canvas id="game-canvas" width="320" height="224" aria-label="ゲーム画面"></canvas>
+            <div class="crt" id="crt-overlay" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <section class="pad" id="virtual-pad" aria-label="バーチャルコントローラー">
+          <div class="dpad" aria-label="十字キー">
+            <button type="button" class="dbtn up" data-btn="up" id="pad-up" aria-label="上"></button>
+            <button type="button" class="dbtn left" data-btn="left" id="pad-left" aria-label="左"></button>
+            <span class="dcenter" aria-hidden="true"></span>
+            <button type="button" class="dbtn right" data-btn="right" id="pad-right" aria-label="右"></button>
+            <button type="button" class="dbtn down" data-btn="down" id="pad-down" aria-label="下"></button>
+          </div>
+          <div class="pad-mid">
+            <button type="button" class="pill" data-btn="START" id="pad-start">START</button>
+          </div>
+          <div class="face" aria-label="ボタン">
+            <button type="button" class="fbtn x" data-btn="X" id="pad-x">X</button>
+            <button type="button" class="fbtn y" data-btn="Y" id="pad-y">Y</button>
+            <button type="button" class="fbtn a" data-btn="A" id="pad-a">A</button>
+            <button type="button" class="fbtn b" data-btn="B" id="pad-b">B</button>
+          </div>
+        </section>
+      </main>
+
+      <aside class="manual" aria-label="取扱説明書">
+        <section class="card">
+          <h2>ルール</h2>
+          <p>ボールを地面に落とさずにリフティング！ボールが空中にある間に<strong>空中パフォーマンス技</strong>を決めて得点を稼ごう。技の最中は動けないので、落下までに間に合うかが勝負。</p>
+          <ul class="rules">
+            <li><b>JUST!</b> 地面すれすれで蹴ると高得点</li>
+            <li><b>CHAIN</b> 1回の滞空中に技を続けると倍率UP</li>
+            <li><b>VARIETY</b> 違う技を続けるとボーナス</li>
+            <li><b>FEVER</b> 観客ゲージ満タンで10秒間スコア2倍</li>
+            <li><b>WIND</b> 10回目から風が吹き、ボールが流される</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>そうさ</h2>
+          <table class="keys">
+            <tbody>
+              <tr><td><kbd>←</kbd><kbd>→</kbd></td><td>移動</td></tr>
+              <tr><td><span class="chip b">B</span><kbd>Z</kbd><kbd>Space</kbd></td><td>リフティング</td></tr>
+              <tr><td><span class="chip a">A</span><kbd>X</kbd><kbd>Shift</kbd></td><td>ハイキック</td></tr>
+              <tr><td><span class="chip y">Y</span><kbd>C</kbd></td><td>小技（スキが小さい）</td></tr>
+              <tr><td><span class="chip x">X</span><kbd>V</kbd></td><td>大技（スキが大きい）</td></tr>
+              <tr><td><kbd>Enter</kbd></td><td>START／ポーズ</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h2>わざ</h2>
+          <table class="tricks">
+            <thead><tr><th>コマンド</th><th>技名</th><th>点</th></tr></thead>
+            <tbody>
+              <tr><td><span class="chip y">Y</span></td><td>ガッツポーズ</td><td>100</td></tr>
+              <tr><td>↑+<span class="chip y">Y</span></td><td>ウインク</td><td>150</td></tr>
+              <tr><td>←→+<span class="chip y">Y</span></td><td>360°スピン</td><td>180</td></tr>
+              <tr><td><span class="chip x">X</span></td><td>バク宙</td><td>450</td></tr>
+              <tr><td>↓+<span class="chip x">X</span></td><td>観客コール</td><td>350</td></tr>
+              <tr><td>←→+<span class="chip x">X</span></td><td>ブレイクスピン</td><td>600</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">ハイキック（A）で高く上げてから大技を狙え！</p>
+        </section>
+
+        <button type="button" class="reset" id="reset-ranking">ランキングをリセット</button>
+      </aside>
+    </div>
+
+    <footer class="foot">© 1994 ANTIGRAVITY SOFT — HTML5 EDITION</footer>
+  </div>
+
+  <script defer src="js/constants.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/sprites.js"></script>
+  <script defer src="js/ranking.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
