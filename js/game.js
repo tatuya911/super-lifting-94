@@ -38,6 +38,7 @@
       this.player = {
         x: 150, y: 0, vy: 0, facing: 1,
         anim: null, animT: 0, hit: false,
+        slideDir: 1, slideVx: 0,
         trick: null, trickT: 0, trickDir: 1,
         airKickUsed: false, airTrickUsed: false,
         runT: 0, moving: false,
@@ -173,10 +174,29 @@
       this.dust(p.x, C.GROUND);
     }
 
-    inReach(isAir) {
+    canSlide() {
       const p = this.player;
       const b = this.ball;
-      const reachX = isAir ? C.AIR_REACH_X : C.REACH_X;
+      const horiz = (I.held.left ? -1 : 0) + (I.held.right ? 1 : 0);
+      const dx = b.x - p.x;
+      const adx = Math.abs(dx);
+      return (
+        b.cd === 0 &&
+        b.vy > -1.5 &&
+        b.y >= C.GROUND - C.SLIDE_REACH_TOP &&
+        adx > C.REACH_X &&
+        adx <= C.SLIDE_REACH_X &&
+        horiz !== 0 &&
+        Math.sign(horiz) === Math.sign(dx)
+      );
+    }
+
+    inReach(kind) {
+      const p = this.player;
+      const b = this.ball;
+      const isAir = kind === 'airkick';
+      const isSlide = kind === 'slide';
+      const reachX = isSlide ? C.SLIDE_HIT_X : isAir ? C.AIR_REACH_X : C.REACH_X;
       const footY = C.GROUND + p.y;
       const inY = isAir
         ? b.y >= footY - C.REACH_TOP && b.y <= footY + 12
@@ -223,17 +243,22 @@
       } else if (p.anim) {
         p.animT++;
         const isAir = p.anim === 'airkick';
-        if (p.y < 0 || p.vy < 0) {
+        const isSlide = p.anim === 'slide';
+        if (isSlide && p.animT <= C.SLIDE_ACTIVE) {
+          p.x = clamp(p.x + p.slideDir * p.slideVx, 10, 310);
+          p.slideVx *= C.SLIDE_DRAG;
+          if (p.animT % 3 === 0) this.dust(p.x - p.slideDir * 6, C.GROUND);
+        } else if (p.y < 0 || p.vy < 0) {
           this.movePlayer();
           p.vy += C.PLAYER_GRAVITY;
           p.y += p.vy;
           if (p.y >= 0) this.landPlayer();
         }
-        const active = isAir ? C.AIR_KICK_ACTIVE : C.KICK_ACTIVE;
-        const len = isAir ? C.AIR_KICK_ANIM : C.KICK_ANIM;
-        if (!p.hit && p.animT <= active && this.inReach(isAir)) {
+        const active = isSlide ? C.SLIDE_ACTIVE : isAir ? C.AIR_KICK_ACTIVE : C.KICK_ACTIVE;
+        const len = isSlide ? C.SLIDE_ANIM : isAir ? C.AIR_KICK_ANIM : C.KICK_ANIM;
+        if (!p.hit && p.animT <= active && this.inReach(p.anim)) {
           p.hit = true;
-          this.kick(isAir, false);
+          this.kick(isAir, false, isSlide);
         }
         // 空中リフティングヒット後は空中技で硬直キャンセル連携できる
         if (isAir && p.hit && p.y < 0 && !p.airTrickUsed) {
@@ -281,10 +306,6 @@
         b.x = 314;
         b.vx = -Math.abs(b.vx) * 0.6;
       }
-      if (b.y < 30) {
-        b.y = 30;
-        b.vy = Math.abs(b.vy) * 0.2;
-      }
 
       // フィーバー
       if (this.fever > 0) {
@@ -305,17 +326,28 @@
 
     startKick(isAir) {
       const p = this.player;
+      if (!isAir && this.canSlide()) {
+        p.anim = 'slide';
+        p.animT = 0;
+        p.hit = false;
+        p.slideDir = this.ball.x >= p.x ? 1 : -1;
+        p.facing = p.slideDir;
+        p.slideVx = C.SLIDE_SPEED;
+        this.dust(p.x, C.GROUND);
+        A.play('slide');
+        return;
+      }
       p.anim = isAir ? 'airkick' : 'kick';
       p.animT = 0;
       p.hit = false;
       if (isAir) p.airKickUsed = true;
     }
 
-    kick(isAir, first) {
+    kick(isAir, first, isSlide) {
       const p = this.player;
       const b = this.ball;
       const just = !isAir && !first && b.y >= C.GROUND - C.JUST_TOP;
-      b.vy = isAir ? C.AIR_KICK_VY : just ? C.JUST_VY : C.KICK_VY;
+      b.vy = isAir ? C.AIR_KICK_VY : isSlide ? C.SLIDE_KICK_VY : just ? C.JUST_VY : C.KICK_VY;
       const dir = (I.held.left ? -1 : 0) + (I.held.right ? 1 : 0);
       const dx = b.x - p.x;
       b.vx = clamp(dx * C.KICK_VX_FACTOR + dir * C.STEER_VX + rand(-0.2, 0.2) * (isAir ? 1.8 : 1), -C.MAX_VX, C.MAX_VX);
@@ -330,7 +362,7 @@
       const v = this.addScore(base, 1);
       if (just) {
         this.justCount++;
-        this.popup(b.x, b.y - 14, 'JUST! +' + v, '#f8f8a0');
+        this.popup(b.x, b.y - 14, (isSlide ? 'SLIDE JUST! +' : 'JUST! +') + v, '#f8f8a0');
         this.hitstop = 3;
         this.sparkle(b.x, b.y, '#f8f8a0', 8);
         A.play('just');
@@ -341,6 +373,11 @@
         this.sparkle(b.x, b.y, '#78e0f8', 7);
         A.play('high');
         this.addGauge(4);
+      } else if (isSlide) {
+        this.popup(b.x, b.y - 14, 'SLIDE! +' + v, '#a8f8c8');
+        this.sparkle(b.x, b.y, '#a8f8c8', 5);
+        A.play('kick');
+        this.addGauge(2);
       } else {
         this.popup(b.x, b.y - 14, '+' + v, '#ffffff');
         A.play('kick');
@@ -622,7 +659,8 @@
       S.drawGoal(ctx);
       S.drawFlag(ctx, t, this.wind);
 
-      S.drawShadow(ctx, p.x, Math.max(6, 14 + p.y / 8));
+      const shadowW = p.anim === 'slide' && p.animT <= C.SLIDE_ACTIVE ? 22 : Math.max(6, 14 + p.y / 8);
+      S.drawShadow(ctx, p.x, shadowW);
       const h = C.GROUND - (b.y + C.BALL_R);
       S.drawShadow(ctx, b.x, Math.max(3, 9 - h / 18));
       this.drawPlayer();
@@ -650,6 +688,7 @@
       }
 
       if (this.state !== 'TITLE') S.drawHUD(ctx, this);
+      if (this.state === 'PLAYING' && b.y + C.BALL_R < 23) S.drawBallIndicator(ctx, b.x, t);
 
       switch (this.state) {
         case 'TITLE': this.drawTitle(); break;
@@ -735,6 +774,8 @@
         if (p.anim === 'airkick') {
           pose = 'high';
           rot = -p.facing * 0.22;
+        } else if (p.anim === 'slide') {
+          pose = p.animT <= C.SLIDE_ACTIVE ? 'slide' : 'getup';
         } else {
           pose = 'kick';
         }

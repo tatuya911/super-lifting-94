@@ -19,6 +19,7 @@
     KICK_VY: -5.2, // 通常リフティング
     JUST_VY: -5.6, // ジャストタイミング
     AIR_KICK_VY: -6.1, // 空中リフティング（高く蹴り上げる）
+    SLIDE_KICK_VY: -5.6, // スライディングリフティング（高めに蹴り上げる）
     KICK_VX_FACTOR: 0.04, // 足とボールのズレが横速度になる係数
     STEER_VX: 0.55, // キック時の方向キー入力による横速度
     MAX_VX: 1.8,
@@ -29,14 +30,21 @@
     AIR_KICK_HOP_VY: -1.6, // 空中リフティングヒット時の軽い滞空
 
     // キック判定
-    REACH_X: 15, // 選手中心からの横方向の届く距離
-    AIR_REACH_X: 18, // 空中リフティングの横リーチ
+    REACH_X: 21, // 選手中心からの横方向の届く距離
+    AIR_REACH_X: 24, // 空中リフティングの横リーチ
     REACH_TOP: 46, // 足元からどの高さまで蹴れるか
     JUST_TOP: 18, // 地面からこの高さ以下で蹴ると JUST!
     KICK_ANIM: 12,
     KICK_ACTIVE: 8,
     AIR_KICK_ANIM: 14,
     AIR_KICK_ACTIVE: 9,
+    SLIDE_REACH_X: 56, // スライディングが発動する最大横距離
+    SLIDE_REACH_TOP: 58, // スライディング発動時のボール高さ許容
+    SLIDE_HIT_X: 28, // スライディング中の横ヒットリーチ
+    SLIDE_SPEED: 3.9, // スライディング初速
+    SLIDE_DRAG: 0.9, // スライディング減速係数
+    SLIDE_ANIM: 26, // スライディング全体フレーム（滑走＋立ち上がり）
+    SLIDE_ACTIVE: 12, // 滑走・ヒット判定フレーム（残りは立ち上がり硬直）
     BALL_COOLDOWN: 10,
 
     // 得点

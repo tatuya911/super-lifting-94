@@ -170,6 +170,47 @@
     twistB: { head: HEAD_BACK, b: 'out', f: 'out', legs: 'jump' },
     hurr: { head: HEAD, b: 'out', f: 'out', legs: 'star' },
     shock: { head: HEAD_SHOCK, b: 'up', f: 'up', legs: 'wide' },
+    slide: {
+      custom: [
+        // 地面を支える後ろ腕
+        R('shirtD', -11, -11, 3, 3), R('skinD', -13, -8, 3, 6),
+        // 曲げた後ろ足
+        R('skinD', -3, -5, 5, 3), R('sock', 1, -4, 4, 3), R('shoe', 4, -2, 4, 2),
+        // 胴体・ショーツ（地面すれすれ）
+        R('shirt', -10, -12, 10, 7), R('shirtD', -10, -6, 10, 1), R('white', -7, -10, 4, 2),
+        R('shorts', -1, -9, 7, 6), R('shortsD', -1, -4, 7, 1),
+        // 前に突き出した足
+        R('skin', 6, -7, 6, 3), R('sock', 12, -7, 5, 3), R('shoe', 17, -8, 4, 4),
+        // 頭
+        R('hair', -15, -21, 8, 2), R('hair', -16, -19, 10, 2),
+        R('skin', -15, -17, 8, 7), R('hair', -16, -17, 2, 4),
+        R('hair', -15, -18, 8, 1), R('skinD', -15, -11, 8, 1),
+        R('eye', -9, -15, 1, 2), R('skinD', -9, -12, 2, 1),
+        // バランスを取る前腕
+        R('shirt', -6, -13, 3, 2), R('skin', -4, -17, 2, 5),
+      ],
+    },
+    getup: {
+      custom: [
+        // 後ろ腕（地面を押す）
+        R('shirtD', -7, -18, 2, 4), R('skinD', -8, -14, 2, 7),
+        // 後ろ足（膝立ち）
+        R('skin', -6, -7, 4, 4), R('sock', -9, -4, 4, 3), R('shoe', -11, -2, 4, 2),
+        // 前足（立て膝）
+        R('skin', 2, -9, 4, 3), R('sock', 4, -6, 3, 4), R('shoe', 4, -2, 5, 2),
+        // ショーツ・胴体（低めの前傾）
+        R('shorts', -5, -11, 10, 5), R('shortsD', -5, -7, 10, 1),
+        R('shirt', -5, -21, 10, 10), R('shirtD', -5, -20, 1, 8),
+        R('white', -2, -21, 4, 1), R('white', -1, -18, 2, 4), R('shirtD', -5, -12, 10, 1),
+        // 頭
+        R('hair', -3, -32, 8, 2), R('hair', -4, -30, 10, 2),
+        R('skin', -3, -28, 8, 7), R('hair', -4, -28, 2, 4),
+        R('hair', -3, -29, 8, 1), R('skinD', -3, -22, 8, 1),
+        R('eye', 3, -26, 1, 2), R('skinD', 3, -23, 2, 1),
+        // 前腕（膝に添える）
+        R('shirt', 4, -19, 3, 3), R('skin', 6, -16, 2, 6),
+      ],
+    },
   };
   const poseCache = {};
   const PW = 48;
@@ -180,8 +221,13 @@
   function getPose(name) {
     if (poseCache[name]) return poseCache[name];
     const p = POSES[name] || POSES.idle;
-    const backArm = mirror(ARMF[p.b]).map((r) => ({ ...r, c: r.c === 'skin' ? 'skinD' : 'shirtD' }));
-    const parts = [].concat(backArm, LEGS[p.legs], SHORTS, TORSO, p.head, ARMF[p.f]);
+    let parts;
+    if (p.custom) {
+      parts = p.custom;
+    } else {
+      const backArm = mirror(ARMF[p.b]).map((r) => ({ ...r, c: r.c === 'skin' ? 'skinD' : 'shirtD' }));
+      parts = [].concat(backArm, LEGS[p.legs], SHORTS, TORSO, p.head, ARMF[p.f]);
+    }
     const [c, x] = mk(PW, PH);
     x.fillStyle = OUT;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -251,6 +297,25 @@
     const a = ((rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const f = Math.floor(a / (Math.PI / 2)) % 4;
     ctx.drawImage(ballFrames[f], Math.round(x) - 4, Math.round(y) - 4);
+  };
+
+  /** ボールが HUD より上空にある間、HUD 直下に横位置を示す上向きマーカーを描画する */
+  S.drawBallIndicator = function (ctx, x, t) {
+    const mx = Math.max(8, Math.min(C.W - 8, Math.round(x)));
+    const my = 24;
+    // 黒縁
+    ctx.fillStyle = '#101838';
+    ctx.fillRect(mx - 1, my, 3, 1);
+    ctx.fillRect(mx - 2, my + 1, 5, 1);
+    ctx.fillRect(mx - 3, my + 2, 7, 1);
+    ctx.fillRect(mx - 4, my + 3, 9, 2);
+    ctx.fillRect(mx - 4, my + 5, 9, 1);
+    // 本体（上向き三角）
+    ctx.fillStyle = t % 12 < 6 ? '#f8d800' : '#f8f8f8';
+    ctx.fillRect(mx, my + 1, 1, 1);
+    ctx.fillRect(mx - 1, my + 2, 3, 1);
+    ctx.fillRect(mx - 2, my + 3, 5, 1);
+    ctx.fillRect(mx - 3, my + 4, 7, 1);
   };
 
   S.drawShadow = function (ctx, x, w) {

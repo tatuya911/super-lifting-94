@@ -115,6 +115,10 @@
         tone(240, t, 0.13, { vol: 0.15, endFreq: 660 });
         tone(360, t + 0.02, 0.09, { vol: 0.09, endFreq: 780, type: 'triangle' });
         break;
+      case 'slide':
+        noise(t, 0.18, { vol: 0.24, freq: 1400, q: 0.7, attack: 0.01 });
+        tone(180, t, 0.12, { vol: 0.14, endFreq: 90, type: 'triangle' });
+        break;
       case 'miss':
         tone(200, t, 0.1, { vol: 0.14, endFreq: 95, type: 'triangle' });
         break;
