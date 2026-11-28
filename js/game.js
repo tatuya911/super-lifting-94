@@ -35,7 +35,13 @@
     }
 
     resetRun() {
-      this.player = { x: 150, facing: 1, anim: null, animT: 0, hit: false, trick: null, trickT: 0, trickDir: 1, runT: 0, moving: false };
+      this.player = {
+        x: 150, y: 0, vy: 0, facing: 1,
+        anim: null, animT: 0, hit: false,
+        trick: null, trickT: 0, trickDir: 1,
+        airKickUsed: false, airTrickUsed: false,
+        runT: 0, moving: false,
+      };
       this.ball = { x: 157, y: C.GROUND - C.BALL_R - 1, vx: 0, vy: 0, rot: 0, cd: 0 };
       this.score = 0;
       this.lifts = 0;
@@ -102,7 +108,7 @@
         this.menu = 1 - this.menu;
         A.play('cursor');
       }
-      if (I.pressed.START || I.pressed.B || I.pressed.A) {
+      if (I.pressed.START || I.pressed.B || I.pressed.A || I.pressed.Y) {
         A.play('select');
         if (this.menu === 0) this.startReady();
         else {
@@ -126,13 +132,12 @@
       const b = this.ball;
       b.x = p.x + p.facing * 7;
       b.y = C.GROUND - C.BALL_R - 1;
-      if (this.readyT > 20 && (I.pressed.B || I.pressed.A)) {
-        const high = !!I.pressed.A && !I.pressed.B;
-        p.anim = high ? 'high' : 'kick';
+      if (this.readyT > 20 && I.pressed.Y) {
+        p.anim = 'kick';
         p.animT = 0;
         p.hit = true;
         this.state = 'PLAYING';
-        this.kick(high, true);
+        this.kick(false, true);
       }
     }
 
@@ -149,10 +154,34 @@
       }
     }
 
-    inReach() {
+    startJump() {
+      const p = this.player;
+      p.vy = C.JUMP_VY;
+      p.y += p.vy;
+      p.airKickUsed = false;
+      p.airTrickUsed = false;
+      this.dust(p.x, C.GROUND);
+      A.play('jump');
+    }
+
+    landPlayer() {
+      const p = this.player;
+      p.y = 0;
+      p.vy = 0;
+      p.airKickUsed = false;
+      p.airTrickUsed = false;
+      this.dust(p.x, C.GROUND);
+    }
+
+    inReach(isAir) {
       const p = this.player;
       const b = this.ball;
-      return b.cd === 0 && b.vy > -1.5 && Math.abs(b.x - p.x) <= C.REACH_X && b.y >= C.GROUND - C.REACH_TOP;
+      const reachX = isAir ? C.AIR_REACH_X : C.REACH_X;
+      const footY = C.GROUND + p.y;
+      const inY = isAir
+        ? b.y >= footY - C.REACH_TOP && b.y <= footY + 12
+        : b.y >= C.GROUND - C.REACH_TOP;
+      return b.cd === 0 && b.vy > -1.5 && Math.abs(b.x - p.x) <= reachX && inY;
     }
 
     updatePlaying() {
@@ -164,26 +193,77 @@
       const b = this.ball;
 
       if (p.trick) {
+        const tr = T[p.trick];
         p.trickT++;
         if (p.trick === 'spin') p.x = clamp(p.x + p.trickDir * 0.9, 10, 310);
         if (p.trick === 'breakspin') p.x = clamp(p.x + p.trickDir * 0.4, 10, 310);
-        if (p.trickT >= T[p.trick].frames) this.completeTrick();
+        if (p.trick === 'airtwist') p.x = clamp(p.x + p.trickDir * 1.1, 10, 310);
+        if (p.trick === 'skyhurricane') p.x = clamp(p.x + p.trickDir * 0.7, 10, 310);
+
+        if (tr.air) {
+          if (tr.big && p.trickT % 4 === 0) {
+            this.particles.push({
+              x: p.x + rand(-6, 6), y: C.GROUND + p.y - 18 + rand(-6, 6),
+              vx: rand(-0.4, 0.4), vy: rand(-0.3, 0.4), g: 0.01,
+              color: p.trick === 'skyhurricane' ? '#78e8ff' : '#f8e858', life: 14, size: 2, star: true,
+            });
+          }
+          p.vy += C.AIR_TRICK_GRAVITY;
+          p.y += p.vy;
+          if (p.y >= 0) {
+            this.landPlayer();
+            if (p.trickT >= tr.frames) this.completeTrick();
+            else this.cancelAirTrick();
+          } else if (p.trickT >= tr.frames) {
+            this.completeTrick();
+          }
+        } else if (p.trickT >= tr.frames) {
+          this.completeTrick();
+        }
       } else if (p.anim) {
         p.animT++;
-        const high = p.anim === 'high';
-        const active = high ? C.HIGH_ACTIVE : C.KICK_ACTIVE;
-        const len = high ? C.HIGH_ANIM : C.KICK_ANIM;
-        if (!p.hit && p.animT <= active && this.inReach()) {
-          p.hit = true;
-          this.kick(high, false);
+        const isAir = p.anim === 'airkick';
+        if (p.y < 0 || p.vy < 0) {
+          this.movePlayer();
+          p.vy += C.PLAYER_GRAVITY;
+          p.y += p.vy;
+          if (p.y >= 0) this.landPlayer();
         }
-        if (p.animT >= len) p.anim = null;
+        const active = isAir ? C.AIR_KICK_ACTIVE : C.KICK_ACTIVE;
+        const len = isAir ? C.AIR_KICK_ANIM : C.KICK_ANIM;
+        if (!p.hit && p.animT <= active && this.inReach(isAir)) {
+          p.hit = true;
+          this.kick(isAir, false);
+        }
+        // 空中リフティングヒット後は空中技で硬直キャンセル連携できる
+        if (isAir && p.hit && p.y < 0 && !p.airTrickUsed) {
+          if (I.pressed.A) {
+            p.anim = null;
+            this.startTrick(false, true);
+          } else if (I.pressed.X) {
+            p.anim = null;
+            this.startTrick(true, true);
+          }
+        }
+        if (p.anim && p.animT >= len) p.anim = null;
       } else {
         this.movePlayer();
-        if (I.pressed.B) this.startKick(false);
-        else if (I.pressed.A) this.startKick(true);
-        else if (I.pressed.Y) this.startTrick(false);
-        else if (I.pressed.X) this.startTrick(true);
+        if (p.y === 0 && p.vy === 0) {
+          if (I.pressed.B) this.startJump();
+          else if (I.pressed.Y) this.startKick(false);
+          else if (I.pressed.A) this.startTrick(false, false);
+          else if (I.pressed.X) this.startTrick(true, false);
+        } else {
+          p.vy += C.PLAYER_GRAVITY;
+          p.y += p.vy;
+          if (p.y >= 0) {
+            this.landPlayer();
+          } else {
+            if (I.pressed.Y && !p.airKickUsed) this.startKick(true);
+            else if (I.pressed.A && !p.airTrickUsed) this.startTrick(false, true);
+            else if (I.pressed.X && !p.airTrickUsed) this.startTrick(true, true);
+          }
+        }
       }
 
       // ボール物理
@@ -223,28 +303,30 @@
       if (b.y + C.BALL_R >= C.GROUND) this.gameOver();
     }
 
-    startKick(high) {
+    startKick(isAir) {
       const p = this.player;
-      p.anim = high ? 'high' : 'kick';
+      p.anim = isAir ? 'airkick' : 'kick';
       p.animT = 0;
       p.hit = false;
+      if (isAir) p.airKickUsed = true;
     }
 
-    kick(high, first) {
+    kick(isAir, first) {
       const p = this.player;
       const b = this.ball;
-      const just = !high && !first && b.y >= C.GROUND - C.JUST_TOP;
-      b.vy = high ? C.HIGH_VY : just ? C.JUST_VY : C.KICK_VY;
+      const just = !isAir && !first && b.y >= C.GROUND - C.JUST_TOP;
+      b.vy = isAir ? C.AIR_KICK_VY : just ? C.JUST_VY : C.KICK_VY;
       const dir = (I.held.left ? -1 : 0) + (I.held.right ? 1 : 0);
       const dx = b.x - p.x;
-      b.vx = clamp(dx * C.KICK_VX_FACTOR + dir * C.STEER_VX + rand(-0.2, 0.2) * (high ? 2.5 : 1), -C.MAX_VX, C.MAX_VX);
+      b.vx = clamp(dx * C.KICK_VX_FACTOR + dir * C.STEER_VX + rand(-0.2, 0.2) * (isAir ? 1.8 : 1), -C.MAX_VX, C.MAX_VX);
       if (Math.abs(dx) > 1) p.facing = dx > 0 ? 1 : -1;
       b.cd = C.BALL_COOLDOWN;
+      if (isAir) p.vy = Math.min(p.vy, C.AIR_KICK_HOP_VY);
       this.lifts++;
       this.chain = 0;
       this.lastTrick = null;
 
-      const base = just ? C.JUST_POINTS : high ? C.HIGH_POINTS : C.LIFT_POINTS;
+      const base = just ? C.JUST_POINTS : isAir ? C.AIR_LIFT_POINTS : C.LIFT_POINTS;
       const v = this.addScore(base, 1);
       if (just) {
         this.justCount++;
@@ -253,17 +335,18 @@
         this.sparkle(b.x, b.y, '#f8f8a0', 8);
         A.play('just');
         this.addGauge(4);
-      } else if (high) {
-        this.popup(b.x, b.y - 14, 'HIGH +' + v, '#78e0f8');
-        this.shake = 6;
+      } else if (isAir) {
+        this.popup(b.x, Math.max(30, b.y - 14), 'AIR LIFT +' + v, '#78e0f8');
+        this.shake = 5;
+        this.sparkle(b.x, b.y, '#78e0f8', 7);
         A.play('high');
-        this.addGauge(3);
+        this.addGauge(4);
       } else {
         this.popup(b.x, b.y - 14, '+' + v, '#ffffff');
         A.play('kick');
         this.addGauge(2);
       }
-      this.dust(b.x, C.GROUND);
+      if (!isAir) this.dust(b.x, C.GROUND);
       this.updateWind();
       if (this.lifts % 25 === 0) {
         this.popup(160, 60, this.lifts + ' LIFTS!', '#f8d800', true);
@@ -271,18 +354,33 @@
       }
     }
 
-    startTrick(big) {
+    startTrick(big, isAir) {
       const p = this.player;
       const h = I.held;
       const horiz = (h.left ? -1 : 0) + (h.right ? 1 : 0);
       let key;
-      if (!big) key = horiz ? 'spin' : h.up ? 'wink' : 'guts';
-      else key = horiz ? 'breakspin' : h.down ? 'crowd' : 'backflip';
+      if (isAir) {
+        if (!big) key = horiz ? 'airtwist' : 'starjump';
+        else key = horiz ? 'skyhurricane' : 'moonsault';
+        p.airTrickUsed = true;
+        p.vy = clamp(p.vy, -1.0, 0.35);
+      } else {
+        if (!big) key = horiz ? 'spin' : h.up ? 'wink' : 'guts';
+        else key = horiz ? 'breakspin' : h.down ? 'crowd' : 'backflip';
+      }
       p.trick = key;
       p.trickT = 0;
       p.trickDir = horiz || p.facing;
       if (horiz) p.facing = horiz;
       A.play(big ? 'whoosh' : 'tick');
+    }
+
+    cancelAirTrick() {
+      const p = this.player;
+      p.trick = null;
+      p.trickT = 0;
+      this.popup(p.x, C.GROUND - 48, 'TOO LOW!', '#f89868');
+      A.play('miss');
     }
 
     completeTrick() {
@@ -300,20 +398,22 @@
       this.addGauge(tr.heat);
 
       const px = p.x;
-      const py = C.GROUND - 70;
-      this.popup(px, py, tr.name, tr.big ? '#f8d800' : '#88f888');
+      const py = Math.max(32, C.GROUND + p.y - 68);
+      const sy = C.GROUND + p.y - 24;
+      this.popup(px, py, tr.name, tr.big ? '#f8d800' : tr.air ? '#78f0ff' : '#88f888');
       this.popup(px, py + 11, '+' + v + (chained ? ' x' + mult.toFixed(1) : ''), '#ffffff');
       if (bonus) this.popup(px, py + 22, 'VARIETY +' + bonus, '#f888d8');
       if (tr.big) {
         this.hitstop = 4;
-        this.sparkle(px, C.GROUND - 24, '#f8d800', 14);
+        this.sparkle(px, sy, tr.air ? '#78f0ff' : '#f8d800', 14);
         A.play('big');
         A.play('cheer');
       } else {
-        this.sparkle(px, C.GROUND - 30, '#a8f8a8', 6);
+        this.sparkle(px, sy - 4, tr.air ? '#98f8ff' : '#a8f8a8', 6);
         A.play('small');
       }
-      if (p.trick === 'wink') this.stars(px + p.facing * 8, C.GROUND - 36);
+      if (p.trick === 'wink') this.stars(px + p.facing * 8, sy - 12);
+      if (p.trick === 'starjump') this.stars(px, sy - 10);
       p.trick = null;
       p.trickT = 0;
     }
@@ -370,6 +470,12 @@
 
     updateOver() {
       this.overT++;
+      const p = this.player;
+      if (p.y < 0) {
+        p.vy += C.PLAYER_GRAVITY;
+        p.y = Math.min(0, p.y + p.vy);
+        if (p.y === 0) p.vy = 0;
+      }
       const b = this.ball;
       b.vy += C.GRAVITY;
       b.x += b.vx;
@@ -380,7 +486,7 @@
         b.vx *= 0.8;
       }
       b.rot += b.vx * 0.3;
-      if (this.overT > 70 && (I.pressed.START || I.pressed.B || I.pressed.A)) {
+      if (this.overT > 70 && (I.pressed.START || I.pressed.B || I.pressed.A || I.pressed.Y)) {
         A.play('select');
         if (this.rankIn) {
           const last = RK.getLastName();
@@ -427,7 +533,7 @@
     }
 
     updateRanking() {
-      if (I.pressed.START || I.pressed.B || I.pressed.A) {
+      if (I.pressed.START || I.pressed.B || I.pressed.A || I.pressed.Y) {
         A.play('select');
         this.goTitle();
       }
@@ -485,7 +591,7 @@
           msg = "WELCOME TO SUPER LIFTING '94 *** BEST: " + RK.top().name + ' ' + RK.top().score + ' ***';
           break;
         case 'READY':
-          msg = 'KICK OFF! *** PRESS B TO START ***';
+          msg = 'KICK OFF! *** PRESS Y TO START ***';
           break;
         case 'PLAYING':
           msg = this.fever > 0
@@ -516,7 +622,7 @@
       S.drawGoal(ctx);
       S.drawFlag(ctx, t, this.wind);
 
-      S.drawShadow(ctx, p.x, 14);
+      S.drawShadow(ctx, p.x, Math.max(6, 14 + p.y / 8));
       const h = C.GROUND - (b.y + C.BALL_R);
       S.drawShadow(ctx, b.x, Math.max(3, 9 - h / 18));
       this.drawPlayer();
@@ -601,12 +707,43 @@
             facing = Math.floor(p.trickT / 4) % 2 ? 1 : -1;
             break;
           }
+          case 'starjump':
+            pose = 'star';
+            rot = Math.sin(k * Math.PI * 2) * 0.16;
+            break;
+          case 'airtwist': {
+            const ph = Math.floor(k * 6) % 4;
+            pose = ph % 2 ? 'twistB' : 'twistF';
+            facing = ph === 2 ? -p.facing : p.facing;
+            rot = p.trickDir * Math.sin(k * Math.PI) * 0.25;
+            break;
+          }
+          case 'moonsault':
+            pose = 'tuck';
+            rot = -p.facing * k * Math.PI * 4;
+            break;
+          case 'skyhurricane': {
+            pose = 'hurr';
+            rot = p.trickDir * k * Math.PI * 2;
+            facing = Math.floor(p.trickT / 3) % 2 ? 1 : -1;
+            break;
+          }
           default:
             break;
         }
-      } else if (p.anim) pose = p.anim === 'high' ? 'high' : 'kick';
-      else if (p.moving) pose = Math.floor(p.runT / 6) % 2 ? 'runA' : 'runB';
-      S.drawPlayer(this.ctx, p.x, C.GROUND + oy, pose, facing, rot);
+      } else if (p.anim) {
+        if (p.anim === 'airkick') {
+          pose = 'high';
+          rot = -p.facing * 0.22;
+        } else {
+          pose = 'kick';
+        }
+      } else if (p.y < 0) {
+        pose = 'jump';
+      } else if (p.moving) {
+        pose = Math.floor(p.runT / 6) % 2 ? 'runA' : 'runB';
+      }
+      S.drawPlayer(this.ctx, p.x, C.GROUND + p.y + oy, pose, facing, rot);
     }
 
     drawTitle() {
@@ -640,7 +777,7 @@
         S.text(this.ctx, 'KICK OFF!', 160, 92, '#f8d800', { size: 16, align: 'center', outline: '#101838' });
       }
       S.panel(this.ctx, 50, 116, 220, 28);
-      S.text(this.ctx, 'B:LIFT  A:HIGH KICK', 160, 126, '#ffffff', { align: 'center' });
+      S.text(this.ctx, 'Y:LIFT  B:JUMP', 160, 126, '#ffffff', { align: 'center' });
     }
 
     drawOver() {

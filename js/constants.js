@@ -18,26 +18,31 @@
     GRAVITY: 0.16,
     KICK_VY: -5.2, // 通常リフティング
     JUST_VY: -5.6, // ジャストタイミング
-    HIGH_VY: -7.0, // ハイキック
+    AIR_KICK_VY: -6.1, // 空中リフティング（高く蹴り上げる）
     KICK_VX_FACTOR: 0.04, // 足とボールのズレが横速度になる係数
     STEER_VX: 0.55, // キック時の方向キー入力による横速度
     MAX_VX: 1.8,
     PLAYER_SPEED: 1.9,
+    JUMP_VY: -5.4, // ジャンプ初速（一定高度）
+    PLAYER_GRAVITY: 0.24,
+    AIR_TRICK_GRAVITY: 0.08, // 空中技中のゆるやかな落下
+    AIR_KICK_HOP_VY: -1.6, // 空中リフティングヒット時の軽い滞空
 
     // キック判定
     REACH_X: 15, // 選手中心からの横方向の届く距離
-    REACH_TOP: 46, // 地面からどの高さまで蹴れるか
+    AIR_REACH_X: 18, // 空中リフティングの横リーチ
+    REACH_TOP: 46, // 足元からどの高さまで蹴れるか
     JUST_TOP: 18, // 地面からこの高さ以下で蹴ると JUST!
     KICK_ANIM: 12,
     KICK_ACTIVE: 8,
-    HIGH_ANIM: 14,
-    HIGH_ACTIVE: 9,
+    AIR_KICK_ANIM: 14,
+    AIR_KICK_ACTIVE: 9,
     BALL_COOLDOWN: 10,
 
     // 得点
     LIFT_POINTS: 20,
     JUST_POINTS: 50,
-    HIGH_POINTS: 30,
+    AIR_LIFT_POINTS: 40,
     VARIETY_BONUS: 100,
     CHAIN_STEP: 0.5, // 同一滞空中の技連続成功ごとの倍率上昇
 
@@ -58,17 +63,23 @@
   };
 
   /*
-   * 空中パフォーマンス技テーブル。
+   * パフォーマンス技テーブル。
    * frames: 硬直フレーム数（この間は移動・キック不可）
-   * points: 基本点 / heat: 観客ゲージ上昇量 / big: 大技フラグ
+   * points: 基本点 / heat: 観客ゲージ上昇量 / big: 大技フラグ / air: 空中技フラグ
    */
   SL.TRICKS = {
-    guts: { name: 'GUTS POSE', frames: 17, points: 100, heat: 8, big: false },
-    wink: { name: 'WINK APPEAL', frames: 19, points: 150, heat: 10, big: false },
-    spin: { name: '360 SPIN', frames: 23, points: 180, heat: 12, big: false },
-    backflip: { name: 'BACKFLIP', frames: 37, points: 450, heat: 24, big: true },
-    crowd: { name: 'CROWD CALL', frames: 33, points: 350, heat: 35, big: true },
-    breakspin: { name: 'BREAKSPIN', frames: 43, points: 600, heat: 30, big: true },
+    // 地上技
+    guts: { name: 'GUTS POSE', frames: 17, points: 100, heat: 8, big: false, air: false },
+    wink: { name: 'WINK APPEAL', frames: 19, points: 150, heat: 10, big: false, air: false },
+    spin: { name: '360 SPIN', frames: 23, points: 180, heat: 12, big: false, air: false },
+    backflip: { name: 'BACKFLIP', frames: 37, points: 450, heat: 24, big: true, air: false },
+    crowd: { name: 'CROWD CALL', frames: 33, points: 350, heat: 35, big: true, air: false },
+    breakspin: { name: 'BREAKSPIN', frames: 43, points: 600, heat: 30, big: true, air: false },
+    // 空中技（アクロバット）
+    starjump: { name: 'STAR JUMP', frames: 20, points: 220, heat: 14, big: false, air: true },
+    airtwist: { name: 'AIR TWIST', frames: 22, points: 260, heat: 16, big: false, air: true },
+    moonsault: { name: 'MOONSAULT', frames: 32, points: 550, heat: 28, big: true, air: true },
+    skyhurricane: { name: 'SKY HURRICANE', frames: 36, points: 700, heat: 34, big: true, air: true },
   };
 
   // 初回起動時に登録されるライバルCPU

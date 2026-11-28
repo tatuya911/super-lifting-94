@@ -68,9 +68,10 @@
       <aside class="manual" aria-label="取扱説明書">
         <section class="card">
           <h2>ルール</h2>
-          <p>ボールを地面に落とさずにリフティング！ボールが空中にある間に<strong>空中パフォーマンス技</strong>を決めて得点を稼ごう。技の最中は動けないので、落下までに間に合うかが勝負。</p>
+          <p>ボールを地面に落とさずにリフティング！ボールが空中にある間に<strong>地上・空中パフォーマンス技</strong>を決めて得点を稼ごう。ジャンプ中のリフティングはボールを高く蹴り上げ、そのまま空中技へ繋げられる！</p>
           <ul class="rules">
             <li><b>JUST!</b> 地面すれすれで蹴ると高得点</li>
+            <li><b>AIR LIFT</b> ジャンプ中に蹴ると高く上がり高得点</li>
             <li><b>CHAIN</b> 1回の滞空中に技を続けると倍率UP</li>
             <li><b>VARIETY</b> 違う技を続けるとボーナス</li>
             <li><b>FEVER</b> 観客ゲージ満タンで10秒間スコア2倍</li>
@@ -82,11 +83,11 @@
           <h2>そうさ</h2>
           <table class="keys">
             <tbody>
-              <tr><td><kbd>←</kbd><kbd>→</kbd></td><td>移動</td></tr>
-              <tr><td><span class="chip b">B</span><kbd>Z</kbd><kbd>Space</kbd></td><td>リフティング</td></tr>
-              <tr><td><span class="chip a">A</span><kbd>X</kbd><kbd>Shift</kbd></td><td>ハイキック</td></tr>
-              <tr><td><span class="chip y">Y</span><kbd>C</kbd></td><td>小技（スキが小さい）</td></tr>
-              <tr><td><span class="chip x">X</span><kbd>V</kbd></td><td>大技（スキが大きい）</td></tr>
+              <tr><td><kbd>←</kbd><kbd>→</kbd></td><td>移動（空中もOK）</td></tr>
+              <tr><td><span class="chip b">B</span><kbd>Z</kbd><kbd>Space</kbd></td><td>ジャンプ</td></tr>
+              <tr><td><span class="chip y">Y</span><kbd>C</kbd><kbd>J</kbd></td><td>リフティング（空中で高く蹴る）</td></tr>
+              <tr><td><span class="chip a">A</span><kbd>X</kbd><kbd>Shift</kbd></td><td>小技（地上・空中）</td></tr>
+              <tr><td><span class="chip x">X</span><kbd>V</kbd><kbd>K</kbd></td><td>大技（地上・空中）</td></tr>
               <tr><td><kbd>Enter</kbd></td><td>START／ポーズ</td></tr>
             </tbody>
           </table>
@@ -97,15 +98,19 @@
           <table class="tricks">
             <thead><tr><th>コマンド</th><th>技名</th><th>点</th></tr></thead>
             <tbody>
-              <tr><td><span class="chip y">Y</span></td><td>ガッツポーズ</td><td>100</td></tr>
-              <tr><td>↑+<span class="chip y">Y</span></td><td>ウインク</td><td>150</td></tr>
-              <tr><td>←→+<span class="chip y">Y</span></td><td>360°スピン</td><td>180</td></tr>
+              <tr><td><span class="chip a">A</span></td><td>ガッツポーズ</td><td>100</td></tr>
+              <tr><td>↑+<span class="chip a">A</span></td><td>ウインク</td><td>150</td></tr>
+              <tr><td>←→+<span class="chip a">A</span></td><td>360°スピン</td><td>180</td></tr>
               <tr><td><span class="chip x">X</span></td><td>バク宙</td><td>450</td></tr>
               <tr><td>↓+<span class="chip x">X</span></td><td>観客コール</td><td>350</td></tr>
               <tr><td>←→+<span class="chip x">X</span></td><td>ブレイクスピン</td><td>600</td></tr>
+              <tr><td>空中<span class="chip a">A</span></td><td>スタージャンプ</td><td>220</td></tr>
+              <tr><td>空中←→+<span class="chip a">A</span></td><td>エアツイスト</td><td>260</td></tr>
+              <tr><td>空中<span class="chip x">X</span></td><td>ムーンサルト</td><td>550</td></tr>
+              <tr><td>空中←→+<span class="chip x">X</span></td><td>スカイハリケーン</td><td>700</td></tr>
             </tbody>
           </table>
-          <p class="hint">ハイキック（A）で高く上げてから大技を狙え！</p>
+          <p class="hint">ジャンプ（B）中にリフティング（Y）で高く上げて、そのまま空中技へ繋げよう！着地前に決めきれば成功。</p>
         </section>
 
         <button type="button" class="reset" id="reset-ranking">ランキングをリセット</button>

@@ -111,6 +111,13 @@
         tone(300, t, 0.22, { vol: 0.18, endFreq: 1400 });
         noise(t, 0.08, { vol: 0.3, freq: 600, filter: 'lowpass' });
         break;
+      case 'jump':
+        tone(240, t, 0.13, { vol: 0.15, endFreq: 660 });
+        tone(360, t + 0.02, 0.09, { vol: 0.09, endFreq: 780, type: 'triangle' });
+        break;
+      case 'miss':
+        tone(200, t, 0.1, { vol: 0.14, endFreq: 95, type: 'triangle' });
+        break;
       case 'tick':
         tone(1200, t, 0.04, { vol: 0.1, type: 'triangle' });
         break;

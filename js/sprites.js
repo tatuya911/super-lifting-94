@@ -134,6 +134,14 @@
       R('skin', -6, -11, 3, 4), R('sock', -7, -7, 3, 5), R('shoe', -9, -2, 4, 2),
       R('skin', 3, -11, 3, 4), R('sock', 4, -7, 3, 5), R('shoe', 5, -2, 5, 2),
     ],
+    jump: [
+      R('skin', -5, -12, 3, 4), R('sock', -6, -8, 3, 4), R('shoe', -8, -5, 4, 2),
+      R('skin', 2, -13, 3, 3), R('sock', 4, -11, 3, 4), R('shoe', 6, -8, 4, 2),
+    ],
+    star: [
+      R('skin', -7, -13, 4, 3), R('sock', -10, -10, 4, 3), R('shoe', -13, -8, 4, 3),
+      R('skin', 3, -13, 4, 3), R('sock', 6, -10, 4, 3), R('shoe', 9, -8, 4, 3),
+    ],
   };
   const ARMF = {
     down: [R('shirt', 5, -26, 2, 3), R('skin', 5, -23, 2, 5)],
@@ -147,6 +155,7 @@
     idle: { head: HEAD, b: 'down', f: 'down', legs: 'stand' },
     runA: { head: HEAD, b: 'out', f: 'down', legs: 'runA' },
     runB: { head: HEAD, b: 'down', f: 'out', legs: 'runB' },
+    jump: { head: HEAD, b: 'diag', f: 'out', legs: 'jump' },
     kick: { head: HEAD, b: 'out', f: 'down', legs: 'kick' },
     high: { head: HEAD, b: 'diag', f: 'out', legs: 'high' },
     guts: { head: HEAD, b: 'down', f: 'fist', legs: 'wide' },
@@ -156,6 +165,10 @@
     crowdB: { head: HEAD, b: 'diag', f: 'diag', legs: 'wide' },
     tuck: { head: HEAD, b: 'out', f: 'out', legs: 'tuck' },
     brk: { head: HEAD, b: 'up', f: 'up', legs: 'wide' },
+    star: { head: HEAD, b: 'diag', f: 'diag', legs: 'star' },
+    twistF: { head: HEAD, b: 'out', f: 'out', legs: 'jump' },
+    twistB: { head: HEAD_BACK, b: 'out', f: 'out', legs: 'jump' },
+    hurr: { head: HEAD, b: 'out', f: 'out', legs: 'star' },
     shock: { head: HEAD_SHOCK, b: 'up', f: 'up', legs: 'wide' },
   };
   const poseCache = {};
