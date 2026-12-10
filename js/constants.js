@@ -12,7 +12,7 @@
     W: 320,
     H: 224,
     GROUND: 204, // ボール下端・選手の足元が接する地面のY座標
-    BALL_R: 4,
+    BALL_R: 7,
 
     // 物理（1フレーム = 1/60秒 単位）
     GRAVITY: 0.16,
@@ -30,17 +30,17 @@
     AIR_KICK_HOP_VY: -1.6, // 空中リフティングヒット時の軽い滞空
 
     // キック判定
-    REACH_X: 21, // 選手中心からの横方向の届く距離
-    AIR_REACH_X: 24, // 空中リフティングの横リーチ
-    REACH_TOP: 46, // 足元からどの高さまで蹴れるか
-    JUST_TOP: 18, // 地面からこの高さ以下で蹴ると JUST!
+    REACH_X: 24, // 選手中心からの横方向の届く距離
+    AIR_REACH_X: 27, // 空中リフティングの横リーチ
+    REACH_TOP: 54, // 足元からどの高さまで蹴れるか
+    JUST_TOP: 21, // 地面からこの高さ以下で蹴ると JUST!
     KICK_ANIM: 12,
     KICK_ACTIVE: 8,
     AIR_KICK_ANIM: 14,
     AIR_KICK_ACTIVE: 9,
-    SLIDE_REACH_X: 56, // スライディングが発動する最大横距離
-    SLIDE_REACH_TOP: 58, // スライディング発動時のボール高さ許容
-    SLIDE_HIT_X: 28, // スライディング中の横ヒットリーチ
+    SLIDE_REACH_X: 60, // スライディングが発動する最大横距離
+    SLIDE_REACH_TOP: 62, // スライディング発動時のボール高さ許容
+    SLIDE_HIT_X: 32, // スライディング中の横ヒットリーチ
     SLIDE_SPEED: 3.9, // スライディング初速
     SLIDE_DRAG: 0.9, // スライディング減速係数
     SLIDE_ANIM: 26, // スライディング全体フレーム（滑走＋立ち上がり）

@@ -106,6 +106,6 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    fontsReady().then(boot);
+    Promise.all([fontsReady(), SL.sprites.loadAssets()]).then(boot);
   });
 })();

@@ -43,7 +43,7 @@
         airKickUsed: false, airTrickUsed: false,
         runT: 0, moving: false,
       };
-      this.ball = { x: 157, y: C.GROUND - C.BALL_R - 1, vx: 0, vy: 0, rot: 0, cd: 0 };
+      this.ball = { x: 162, y: C.GROUND - C.BALL_R - 1, vx: 0, vy: 0, rot: 0, cd: 0 };
       this.score = 0;
       this.lifts = 0;
       this.chain = 0;
@@ -102,8 +102,8 @@
       p.x = 262;
       p.facing = -1;
       const ph = (this.t % 70) / 70;
-      b.x = p.x - 6;
-      b.y = C.GROUND - 8 - Math.sin(ph * Math.PI) * 64;
+      b.x = p.x - 14;
+      b.y = C.GROUND - 14 - Math.sin(ph * Math.PI) * 64;
       b.rot += 0.15;
       if (I.pressed.up || I.pressed.down) {
         this.menu = 1 - this.menu;
@@ -131,7 +131,7 @@
       this.movePlayer();
       const p = this.player;
       const b = this.ball;
-      b.x = p.x + p.facing * 7;
+      b.x = p.x + p.facing * 12;
       b.y = C.GROUND - C.BALL_R - 1;
       if (this.readyT > 20 && I.pressed.Y) {
         p.anim = 'kick';
@@ -147,7 +147,7 @@
       const dx = (I.held.left ? -1 : 0) + (I.held.right ? 1 : 0);
       p.moving = dx !== 0;
       if (dx) {
-        p.x = clamp(p.x + dx * C.PLAYER_SPEED, 10, 310);
+        p.x = clamp(p.x + dx * C.PLAYER_SPEED, 14, 306);
         p.facing = dx;
         p.runT++;
       } else {
@@ -215,16 +215,22 @@
       if (p.trick) {
         const tr = T[p.trick];
         p.trickT++;
-        if (p.trick === 'spin') p.x = clamp(p.x + p.trickDir * 0.9, 10, 310);
-        if (p.trick === 'breakspin') p.x = clamp(p.x + p.trickDir * 0.4, 10, 310);
-        if (p.trick === 'airtwist') p.x = clamp(p.x + p.trickDir * 1.1, 10, 310);
-        if (p.trick === 'skyhurricane') p.x = clamp(p.x + p.trickDir * 0.7, 10, 310);
+        if (p.trick === 'spin') {
+          p.x = clamp(p.x + p.trickDir * 0.9, 14, 306);
+          if (p.trickT % 5 === 0) this.dust(p.x, C.GROUND);
+        }
+        if (p.trick === 'breakspin') {
+          p.x = clamp(p.x + p.trickDir * 0.4, 14, 306);
+          if (p.trickT % 5 === 0) this.dust(p.x, C.GROUND);
+        }
+        if (p.trick === 'airtwist') p.x = clamp(p.x + p.trickDir * 1.1, 14, 306);
+        if (p.trick === 'skyhurricane') p.x = clamp(p.x + p.trickDir * 0.7, 14, 306);
 
         if (tr.air) {
           if (tr.big && p.trickT % 4 === 0) {
             this.particles.push({
-              x: p.x + rand(-6, 6), y: C.GROUND + p.y - 18 + rand(-6, 6),
-              vx: rand(-0.4, 0.4), vy: rand(-0.3, 0.4), g: 0.01,
+              x: p.x + rand(-8, 8), y: C.GROUND + p.y - 24 + rand(-8, 8),
+              vx: rand(-0.5, 0.5), vy: rand(-0.3, 0.4), g: 0.01,
               color: p.trick === 'skyhurricane' ? '#78e8ff' : '#f8e858', life: 14, size: 2, star: true,
             });
           }
@@ -245,9 +251,9 @@
         const isAir = p.anim === 'airkick';
         const isSlide = p.anim === 'slide';
         if (isSlide && p.animT <= C.SLIDE_ACTIVE) {
-          p.x = clamp(p.x + p.slideDir * p.slideVx, 10, 310);
+          p.x = clamp(p.x + p.slideDir * p.slideVx, 14, 306);
           p.slideVx *= C.SLIDE_DRAG;
-          if (p.animT % 3 === 0) this.dust(p.x - p.slideDir * 6, C.GROUND);
+          if (p.animT % 3 === 0) this.dust(p.x - p.slideDir * 8, C.GROUND);
         } else if (p.y < 0 || p.vy < 0) {
           this.movePlayer();
           p.vy += C.PLAYER_GRAVITY;
@@ -298,12 +304,13 @@
       b.y += b.vy;
       b.rot += b.vx * 0.3 + (b.vy < 0 ? 0.22 : 0.12);
       if (b.cd > 0) b.cd--;
-      if (b.x < 6) {
-        b.x = 6;
+      const wall = C.BALL_R + 2;
+      if (b.x < wall) {
+        b.x = wall;
         b.vx = Math.abs(b.vx) * 0.6;
       }
-      if (b.x > 314) {
-        b.x = 314;
+      if (b.x > C.W - wall) {
+        b.x = C.W - wall;
         b.vx = -Math.abs(b.vx) * 0.6;
       }
 
@@ -435,8 +442,8 @@
       this.addGauge(tr.heat);
 
       const px = p.x;
-      const py = Math.max(32, C.GROUND + p.y - 68);
-      const sy = C.GROUND + p.y - 24;
+      const py = Math.max(32, C.GROUND + p.y - 76);
+      const sy = C.GROUND + p.y - 30;
       this.popup(px, py, tr.name, tr.big ? '#f8d800' : tr.air ? '#78f0ff' : '#88f888');
       this.popup(px, py + 11, '+' + v + (chained ? ' x' + mult.toFixed(1) : ''), '#ffffff');
       if (bonus) this.popup(px, py + 22, 'VARIETY +' + bonus, '#f888d8');
@@ -657,12 +664,11 @@
       const heat = this.state === 'TITLE' ? 0.35 : this.fever > 0 ? 1 : this.gauge / 100;
       S.drawCrowd(ctx, t, heat, this.fever > 0);
       S.drawGoal(ctx);
-      S.drawFlag(ctx, t, this.wind);
 
-      const shadowW = p.anim === 'slide' && p.animT <= C.SLIDE_ACTIVE ? 22 : Math.max(6, 14 + p.y / 8);
+      const shadowW = p.anim === 'slide' && p.animT <= C.SLIDE_ACTIVE ? 38 : Math.max(10, 22 + p.y / 6);
       S.drawShadow(ctx, p.x, shadowW);
       const h = C.GROUND - (b.y + C.BALL_R);
-      S.drawShadow(ctx, b.x, Math.max(3, 9 - h / 18));
+      S.drawShadow(ctx, b.x, Math.max(4, 14 - h / 16));
       this.drawPlayer();
       S.drawBall(ctx, b.x, b.y, b.rot);
 
@@ -712,79 +718,97 @@
       let pose = 'idle';
       let rot = 0;
       let facing = p.facing;
+      let ox = 0;
       let oy = 0;
-      if (this.state === 'GAME_OVER') pose = 'shock';
-      else if (this.state === 'TITLE') pose = this.ball.y > C.GROUND - 20 ? 'kick' : 'idle';
-      else if (p.trick) {
+      let opt = null;
+      if (this.state === 'GAME_OVER') {
+        pose = 'idle';
+        rot = -p.facing * 0.1;
+        if (this.overT < 24) ox = this.overT % 4 < 2 ? -1 : 1;
+      } else if (this.state === 'TITLE') {
+        pose = this.ball.y > C.GROUND - 28 ? 'kick' : 'idle';
+      } else if (p.trick) {
         const k = p.trickT / T[p.trick].frames;
         switch (p.trick) {
           case 'guts':
             pose = 'guts';
-            oy = -Math.round(Math.sin(k * Math.PI) * 3);
+            oy = -Math.round(Math.sin(k * Math.PI) * 4);
             break;
           case 'wink':
             pose = 'wink';
             break;
           case 'spin': {
+            pose = 'spin';
             const ph = Math.floor(k * 4) % 4;
-            pose = ph % 2 ? 'back' : 'idle';
-            facing = ph === 2 ? -p.facing : p.facing;
-            oy = -Math.round(Math.sin(k * Math.PI) * 4);
+            facing = ph % 2 ? -p.facing : p.facing;
+            oy = -Math.round(Math.sin(k * Math.PI) * 5);
             break;
           }
           case 'backflip':
-            pose = 'tuck';
+            pose = 'backflip';
             rot = -p.facing * k * Math.PI * 2;
-            oy = -Math.round(Math.sin(k * Math.PI) * 24);
+            oy = -Math.round(Math.sin(k * Math.PI) * 26);
             break;
-          case 'crowd':
-            pose = Math.floor(p.trickT / 6) % 2 ? 'crowdA' : 'crowdB';
-            break;
-          case 'breakspin': {
-            pose = 'brk';
-            rot = Math.PI * Math.min(1, Math.min(k, 1 - k) * 6);
-            facing = Math.floor(p.trickT / 4) % 2 ? 1 : -1;
+          case 'crowd': {
+            pose = 'crowd';
+            const up = Math.floor(p.trickT / 6) % 2 === 0;
+            oy = up ? -3 : 0;
+            opt = up ? { sx: 0.98, sy: 1.04 } : { sx: 1.03, sy: 0.96 };
             break;
           }
+          case 'breakspin':
+            pose = 'breakspin';
+            facing = Math.floor(p.trickT / 4) % 2 ? 1 : -1;
+            rot = Math.sin(k * Math.PI * 4) * 0.08;
+            break;
           case 'starjump':
-            pose = 'star';
-            rot = Math.sin(k * Math.PI * 2) * 0.16;
+            pose = 'starjump';
+            rot = Math.sin(k * Math.PI * 2) * 0.14;
             break;
           case 'airtwist': {
+            pose = 'airtwist';
             const ph = Math.floor(k * 6) % 4;
-            pose = ph % 2 ? 'twistB' : 'twistF';
-            facing = ph === 2 ? -p.facing : p.facing;
-            rot = p.trickDir * Math.sin(k * Math.PI) * 0.25;
+            facing = ph % 2 ? -p.facing : p.facing;
+            rot = p.trickDir * Math.sin(k * Math.PI) * 0.22;
             break;
           }
           case 'moonsault':
-            pose = 'tuck';
+            pose = 'moonsault';
             rot = -p.facing * k * Math.PI * 4;
             break;
-          case 'skyhurricane': {
-            pose = 'hurr';
+          case 'skyhurricane':
+            pose = 'skyhurricane';
             rot = p.trickDir * k * Math.PI * 2;
             facing = Math.floor(p.trickT / 3) % 2 ? 1 : -1;
             break;
-          }
           default:
             break;
         }
       } else if (p.anim) {
         if (p.anim === 'airkick') {
-          pose = 'high';
-          rot = -p.facing * 0.22;
+          pose = 'kick';
+          rot = -p.facing * 0.24;
+          oy = -2;
         } else if (p.anim === 'slide') {
-          pose = p.animT <= C.SLIDE_ACTIVE ? 'slide' : 'getup';
+          if (p.animT <= C.SLIDE_ACTIVE) {
+            pose = 'slide';
+          } else {
+            pose = 'idle';
+            opt = { sx: 1.1, sy: 0.8 };
+          }
         } else {
           pose = 'kick';
         }
       } else if (p.y < 0) {
-        pose = 'jump';
+        pose = 'run';
+        rot = -p.facing * 0.12;
       } else if (p.moving) {
-        pose = Math.floor(p.runT / 6) % 2 ? 'runA' : 'runB';
+        pose = 'run';
+        const step = Math.floor(p.runT / 6) % 2;
+        oy = step ? -2 : 0;
+        rot = step ? p.facing * 0.04 : -p.facing * 0.03;
       }
-      S.drawPlayer(this.ctx, p.x, C.GROUND + p.y + oy, pose, facing, rot);
+      S.drawPlayer(this.ctx, p.x + ox, C.GROUND + p.y + oy, pose, facing, rot, opt);
     }
 
     drawTitle() {

@@ -72,231 +72,89 @@
     ctx.restore();
   };
 
-  /* ================= 選手 ================= */
-  const PAL = {
-    skin: '#f8b878',
-    skinD: '#c87840',
-    hair: '#302018',
-    shirt: '#2058d8',
-    shirtD: '#103898',
-    shorts: '#f8f8f8',
-    shortsD: '#b0b0c8',
-    sock: '#2058d8',
-    shoe: '#202020',
-    eye: '#101010',
-    white: '#f8f8f8',
-    red: '#e83828',
+  /* ================= 選手＆ボール スプライトシート ================= */
+  const SHEET_CELL_W = 64;
+  const SHEET_CELL_H = 60;
+  const SHEET_OX = 32;
+  const SHEET_OY = 57;
+  const SHEET_COLS = 7;
+  const POSE_INDEX = {
+    idle: 0,
+    run: 1,
+    kick: 2,
+    slide: 3,
+    guts: 4,
+    wink: 5,
+    spin: 6,
+    backflip: 7,
+    crowd: 8,
+    breakspin: 9,
+    starjump: 10,
+    airtwist: 11,
+    moonsault: 12,
+    skyhurricane: 13,
   };
-  const OUT = '#181020';
-  const R = (c, x, y, w, h) => ({ c, x, y, w, h });
-  const mirror = (list) => list.map((r) => ({ c: r.c, x: -r.x - r.w, y: r.y, w: r.w, h: r.h }));
+  const BALL_ROW_Y = SHEET_CELL_H * 2 + 1;
+  const BALL_SIZE = 14;
 
-  const HEAD_BASE = [
-    R('hair', -4, -38, 8, 2),
-    R('hair', -5, -36, 10, 2),
-    R('skin', -4, -34, 8, 7),
-    R('hair', -5, -34, 2, 4),
-    R('hair', -4, -35, 8, 1),
-    R('skinD', -4, -28, 8, 1),
-  ];
-  const HEAD = HEAD_BASE.concat([R('eye', 2, -32, 1, 2), R('skinD', 2, -29, 2, 1)]);
-  const HEAD_WINK = HEAD_BASE.concat([R('eye', 1, -31, 3, 1), R('red', 2, -29, 2, 1)]);
-  const HEAD_SHOCK = HEAD_BASE.concat([R('eye', 2, -33, 2, 2), R('eye', 2, -30, 2, 2)]);
-  const HEAD_BACK = [R('hair', -4, -38, 8, 2), R('hair', -5, -36, 10, 8), R('skinD', -4, -28, 8, 1)];
+  let spriteSheet = null;
+  let spriteReady = false;
 
-  const TORSO = [
-    R('shirt', -5, -27, 10, 11),
-    R('shirtD', -5, -26, 1, 9),
-    R('white', -2, -27, 4, 1),
-    R('white', -1, -24, 2, 4),
-    R('shirtD', -5, -17, 10, 1),
-  ];
-  const SHORTS = [R('shorts', -5, -16, 10, 5), R('shortsD', -5, -12, 10, 1)];
-
-  const BACK_STAND = [R('skin', -4, -11, 3, 4), R('sock', -4, -7, 3, 5), R('shoe', -5, -2, 4, 2)];
-  const LEGS = {
-    stand: BACK_STAND.concat([R('skin', 1, -11, 3, 4), R('sock', 1, -7, 3, 5), R('shoe', 1, -2, 5, 2)]),
-    runA: [
-      R('skin', -5, -11, 3, 4), R('sock', -6, -7, 3, 4), R('shoe', -8, -3, 4, 2),
-      R('skin', 2, -11, 3, 4), R('sock', 3, -7, 3, 5), R('shoe', 3, -2, 5, 2),
-    ],
-    runB: [
-      R('skin', -3, -11, 3, 4), R('sock', -3, -7, 3, 5), R('shoe', -4, -2, 4, 2),
-      R('skin', 1, -11, 3, 3), R('sock', 3, -9, 3, 4), R('shoe', 5, -7, 4, 2),
-    ],
-    kick: BACK_STAND.concat([R('skin', 2, -12, 5, 3), R('sock', 7, -12, 3, 3), R('shoe', 10, -13, 4, 3)]),
-    high: BACK_STAND.concat([R('skin', 3, -16, 3, 5), R('sock', 5, -21, 3, 5), R('shoe', 6, -25, 3, 4)]),
-    tuck: [
-      R('skin', -4, -12, 4, 3), R('sock', -1, -10, 3, 3), R('shoe', 1, -8, 3, 2),
-      R('skin', 1, -12, 4, 3), R('sock', 4, -10, 3, 3), R('shoe', 6, -8, 3, 2),
-    ],
-    wide: [
-      R('skin', -6, -11, 3, 4), R('sock', -7, -7, 3, 5), R('shoe', -9, -2, 4, 2),
-      R('skin', 3, -11, 3, 4), R('sock', 4, -7, 3, 5), R('shoe', 5, -2, 5, 2),
-    ],
-    jump: [
-      R('skin', -5, -12, 3, 4), R('sock', -6, -8, 3, 4), R('shoe', -8, -5, 4, 2),
-      R('skin', 2, -13, 3, 3), R('sock', 4, -11, 3, 4), R('shoe', 6, -8, 4, 2),
-    ],
-    star: [
-      R('skin', -7, -13, 4, 3), R('sock', -10, -10, 4, 3), R('shoe', -13, -8, 4, 3),
-      R('skin', 3, -13, 4, 3), R('sock', 6, -10, 4, 3), R('shoe', 9, -8, 4, 3),
-    ],
+  /** スプライトシート画像を読み込む（file:// 直開き対応） */
+  S.loadAssets = function () {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        spriteSheet = img;
+        spriteReady = true;
+        resolve(true);
+      };
+      img.onerror = () => {
+        spriteReady = false;
+        resolve(false);
+      };
+      img.src = 'assets/sprites.png';
+    });
   };
-  const ARMF = {
-    down: [R('shirt', 5, -26, 2, 3), R('skin', 5, -23, 2, 5)],
-    out: [R('shirt', 5, -26, 3, 2), R('skin', 8, -26, 5, 2)],
-    up: [R('shirt', 5, -30, 2, 4), R('skin', 5, -36, 2, 6)],
-    fist: [R('shirt', 5, -27, 3, 2), R('skin', 7, -31, 2, 4), R('skin', 6, -35, 4, 4)],
-    wave: [R('shirt', 5, -27, 2, 2), R('skin', 6, -31, 2, 4), R('skin', 7, -35, 3, 4)],
-    diag: [R('shirt', 5, -28, 2, 2), R('skin', 7, -32, 2, 3), R('skin', 9, -35, 2, 3)],
-  };
-  const POSES = {
-    idle: { head: HEAD, b: 'down', f: 'down', legs: 'stand' },
-    runA: { head: HEAD, b: 'out', f: 'down', legs: 'runA' },
-    runB: { head: HEAD, b: 'down', f: 'out', legs: 'runB' },
-    jump: { head: HEAD, b: 'diag', f: 'out', legs: 'jump' },
-    kick: { head: HEAD, b: 'out', f: 'down', legs: 'kick' },
-    high: { head: HEAD, b: 'diag', f: 'out', legs: 'high' },
-    guts: { head: HEAD, b: 'down', f: 'fist', legs: 'wide' },
-    wink: { head: HEAD_WINK, b: 'down', f: 'wave', legs: 'stand' },
-    back: { head: HEAD_BACK, b: 'down', f: 'down', legs: 'stand' },
-    crowdA: { head: HEAD, b: 'up', f: 'up', legs: 'wide' },
-    crowdB: { head: HEAD, b: 'diag', f: 'diag', legs: 'wide' },
-    tuck: { head: HEAD, b: 'out', f: 'out', legs: 'tuck' },
-    brk: { head: HEAD, b: 'up', f: 'up', legs: 'wide' },
-    star: { head: HEAD, b: 'diag', f: 'diag', legs: 'star' },
-    twistF: { head: HEAD, b: 'out', f: 'out', legs: 'jump' },
-    twistB: { head: HEAD_BACK, b: 'out', f: 'out', legs: 'jump' },
-    hurr: { head: HEAD, b: 'out', f: 'out', legs: 'star' },
-    shock: { head: HEAD_SHOCK, b: 'up', f: 'up', legs: 'wide' },
-    slide: {
-      custom: [
-        // 地面を支える後ろ腕
-        R('shirtD', -11, -11, 3, 3), R('skinD', -13, -8, 3, 6),
-        // 曲げた後ろ足
-        R('skinD', -3, -5, 5, 3), R('sock', 1, -4, 4, 3), R('shoe', 4, -2, 4, 2),
-        // 胴体・ショーツ（地面すれすれ）
-        R('shirt', -10, -12, 10, 7), R('shirtD', -10, -6, 10, 1), R('white', -7, -10, 4, 2),
-        R('shorts', -1, -9, 7, 6), R('shortsD', -1, -4, 7, 1),
-        // 前に突き出した足
-        R('skin', 6, -7, 6, 3), R('sock', 12, -7, 5, 3), R('shoe', 17, -8, 4, 4),
-        // 頭
-        R('hair', -15, -21, 8, 2), R('hair', -16, -19, 10, 2),
-        R('skin', -15, -17, 8, 7), R('hair', -16, -17, 2, 4),
-        R('hair', -15, -18, 8, 1), R('skinD', -15, -11, 8, 1),
-        R('eye', -9, -15, 1, 2), R('skinD', -9, -12, 2, 1),
-        // バランスを取る前腕
-        R('shirt', -6, -13, 3, 2), R('skin', -4, -17, 2, 5),
-      ],
-    },
-    getup: {
-      custom: [
-        // 後ろ腕（地面を押す）
-        R('shirtD', -7, -18, 2, 4), R('skinD', -8, -14, 2, 7),
-        // 後ろ足（膝立ち）
-        R('skin', -6, -7, 4, 4), R('sock', -9, -4, 4, 3), R('shoe', -11, -2, 4, 2),
-        // 前足（立て膝）
-        R('skin', 2, -9, 4, 3), R('sock', 4, -6, 3, 4), R('shoe', 4, -2, 5, 2),
-        // ショーツ・胴体（低めの前傾）
-        R('shorts', -5, -11, 10, 5), R('shortsD', -5, -7, 10, 1),
-        R('shirt', -5, -21, 10, 10), R('shirtD', -5, -20, 1, 8),
-        R('white', -2, -21, 4, 1), R('white', -1, -18, 2, 4), R('shirtD', -5, -12, 10, 1),
-        // 頭
-        R('hair', -3, -32, 8, 2), R('hair', -4, -30, 10, 2),
-        R('skin', -3, -28, 8, 7), R('hair', -4, -28, 2, 4),
-        R('hair', -3, -29, 8, 1), R('skinD', -3, -22, 8, 1),
-        R('eye', 3, -26, 1, 2), R('skinD', 3, -23, 2, 1),
-        // 前腕（膝に添える）
-        R('shirt', 4, -19, 3, 3), R('skin', 6, -16, 2, 6),
-      ],
-    },
-  };
-  const poseCache = {};
-  const PW = 48;
-  const PH = 56;
-  const POX = 24;
-  const POY = 50;
 
-  function getPose(name) {
-    if (poseCache[name]) return poseCache[name];
-    const p = POSES[name] || POSES.idle;
-    let parts;
-    if (p.custom) {
-      parts = p.custom;
-    } else {
-      const backArm = mirror(ARMF[p.b]).map((r) => ({ ...r, c: r.c === 'skin' ? 'skinD' : 'shirtD' }));
-      parts = [].concat(backArm, LEGS[p.legs], SHORTS, TORSO, p.head, ARMF[p.f]);
-    }
-    const [c, x] = mk(PW, PH);
-    x.fillStyle = OUT;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      for (const r of parts) x.fillRect(POX + r.x + dx, POY + r.y + dy, r.w, r.h);
-    }
-    for (const r of parts) {
-      x.fillStyle = PAL[r.c];
-      x.fillRect(POX + r.x, POY + r.y, r.w, r.h);
-    }
-    poseCache[name] = c;
-    return c;
-  }
+  /** (x, y) は足元。rot は腰付近（y-26）周りの回転、opt で伸縮 (sx, sy) を指定可能 */
+  S.drawPlayer = function (ctx, x, y, pose, facing, rot, opt) {
+    if (!spriteReady || !spriteSheet) return;
+    const idx = POSE_INDEX[pose] != null ? POSE_INDEX[pose] : 0;
+    const sx = (idx % SHEET_COLS) * SHEET_CELL_W;
+    const sy = Math.floor(idx / SHEET_COLS) * SHEET_CELL_H;
+    const scaleX = opt && opt.sx ? opt.sx : 1;
+    const scaleY = opt && opt.sy ? opt.sy : 1;
 
-  /** (x, y) は足元。rot はピボット（腰付近）周りの回転 */
-  S.drawPlayer = function (ctx, x, y, pose, facing, rot) {
-    const cv = getPose(pose);
     ctx.save();
+    ctx.imageSmoothingEnabled = false;
     ctx.translate(Math.round(x), Math.round(y));
     if (rot) {
-      ctx.translate(0, -20);
+      ctx.translate(0, -26);
       ctx.rotate(rot);
-      ctx.translate(0, 20);
+      ctx.translate(0, 26);
     }
-    ctx.scale(facing < 0 ? -1 : 1, 1);
-    ctx.drawImage(cv, -POX, -POY);
+    ctx.scale((facing < 0 ? -1 : 1) * scaleX, scaleY);
+    ctx.drawImage(
+      spriteSheet,
+      sx, sy, SHEET_CELL_W, SHEET_CELL_H,
+      -SHEET_OX, -SHEET_OY, SHEET_CELL_W, SHEET_CELL_H
+    );
     ctx.restore();
   };
 
-  /* ================= ボール ================= */
-  const BALL_MAP = [
-    '..xxxx..',
-    '.xwwbwx.',
-    'xwwbbbwx',
-    'xwwwbwwx',
-    'xbwwwwbx',
-    'xbbwwbbx',
-    '.xwwwwx.',
-    '..xxxx..',
-  ];
-  const BALL_COL = { x: '#202028', w: '#f8f8f8', b: '#303040' };
-  const ballFrames = [];
-  (function buildBall() {
-    const variants = [
-      (cx, cy) => [cx, cy],
-      (cx, cy) => [7 - cx, cy],
-      (cx, cy) => [7 - cx, 7 - cy],
-      (cx, cy) => [cx, 7 - cy],
-    ];
-    for (const v of variants) {
-      const [c, x] = mk(8, 8);
-      for (let yy = 0; yy < 8; yy++) {
-        for (let xx = 0; xx < 8; xx++) {
-          const ch = BALL_MAP[yy][xx];
-          if (ch === '.') continue;
-          const [px, py] = v(xx, yy);
-          x.fillStyle = BALL_COL[ch];
-          x.fillRect(px, py, 1, 1);
-        }
-      }
-      x.fillStyle = 'rgba(255,255,255,0.9)';
-      x.fillRect(2, 2, 1, 1); // ハイライトは常に左上
-      ballFrames.push(c);
-    }
-  })();
-
   S.drawBall = function (ctx, x, y, rot) {
+    if (!spriteReady || !spriteSheet) return;
     const a = ((rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const f = Math.floor(a / (Math.PI / 2)) % 4;
-    ctx.drawImage(ballFrames[f], Math.round(x) - 4, Math.round(y) - 4);
+    const sx = f * 16 + 1;
+    const half = BALL_SIZE / 2;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      spriteSheet,
+      sx, BALL_ROW_Y, BALL_SIZE, BALL_SIZE,
+      Math.round(x) - half, Math.round(y) - half, BALL_SIZE, BALL_SIZE
+    );
   };
 
   /** ボールが HUD より上空にある間、HUD 直下に横位置を示す上向きマーカーを描画する */
@@ -538,11 +396,11 @@
   };
 
   S.drawGoal = function (ctx) {
-    const gx = 14;
-    const gy = 118;
-    const gw = 44;
-    const gh = 29;
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    const gx = 126;
+    const gy = 117;
+    const gw = 68;
+    const gh = 30;
+    ctx.fillStyle = 'rgba(255,255,255,0.38)';
     for (let i = gx + 3; i < gx + gw - 1; i += 3) ctx.fillRect(i, gy + 2, 1, gh - 2);
     for (let j = gy + 4; j < gy + gh; j += 3) ctx.fillRect(gx + 2, j, gw - 4, 1);
     ctx.fillStyle = '#f8f8f8';
@@ -552,31 +410,6 @@
     ctx.fillStyle = '#a0a0b8';
     ctx.fillRect(gx + 1, gy + 2, 1, gh - 2);
     ctx.fillRect(gx + gw - 1, gy + 2, 1, gh - 2);
-  };
-
-  /** 風見のコーナーフラッグ */
-  S.drawFlag = function (ctx, t, wind) {
-    const px = 302;
-    const top = 152;
-    ctx.fillStyle = '#f8f8f8';
-    ctx.fillRect(px, top, 1, 24);
-    ctx.fillStyle = 'rgba(8,40,8,0.35)';
-    ctx.fillRect(px - 1, top + 24, 4, 1);
-    ctx.fillStyle = '#f8d800';
-    if (!wind) {
-      ctx.fillRect(px + 1, top, 2, 7);
-      ctx.fillRect(px + 3, top + 1, 1, 4);
-      return;
-    }
-    const dir = Math.sign(wind);
-    const lv = Math.abs(wind);
-    const len = 4 + lv * 2;
-    for (let i = 0; i < len; i++) {
-      const wav = Math.round(Math.sin(t * (0.2 + lv * 0.08) - i * 0.9) * (lv * 0.5));
-      const hh = Math.max(1, 6 - Math.floor((i * 6) / len));
-      ctx.fillStyle = i % 4 < 2 ? '#f8d800' : '#e83828';
-      ctx.fillRect(px + dir * (i + 1), top + wav + Math.floor((6 - hh) / 2), 1, hh);
-    }
   };
 
   /** 電光掲示板 */
